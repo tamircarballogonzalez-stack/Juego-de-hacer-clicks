@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Presionar un Botón</title>
+    <!-- Incluir Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1f2937, #0d1117);
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding: 40px;
+            background-color: rgba(31, 41, 55, 0.7);
+            border-radius: 20px;
+            border: 2px solid #374151;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .game-header {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #4ade80;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .stat-box {
+            background-color: #1f2937;
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid #4b5563;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #9ca3af;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        #clickButton {
+            width: 100%;
+            padding: 20px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            border-radius: 16px;
+            border: 4px solid #f87171;
+            box-shadow: 0 5px 15px rgba(248, 113, 113, 0.5);
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            background-color: #ef4444;
+            transform: scale(1);
+        }
+
+        #clickButton:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(248, 113, 113, 0.7);
+        }
+
+        #clickButton:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(248, 113, 113, 0.3);
+        }
+
+        .game-message {
+            font-size: 1.25rem;
+            font-weight: 600;
+            height: 30px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #language-select {
+            margin-bottom: 20px;
+            padding: 8px;
+            border-radius: 8px;
+            background-color: #1f2937;
+            color: #e2e8f0;
+            border: 1px solid #4b5563;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .action-buttons button {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        #saveBtn {
+            background-color: #3b82f6;
+            color: white;
+        }
+        #saveBtn:hover {
+            background-color: #2563eb;
+        }
+
+        #restartBtn {
+            background-color: #10b981;
+            color: white;
+        }
+        #restartBtn:hover {
+            background-color: #059669;
+        }
+
+        /* Modal para la política de privacidad */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: #1f2937;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #e2e8f0;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Selector de idioma -->
+        <select id="language-select" class="w-full">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="ja">日本語</option>
+            <option value="zh">中文</option>
+            <option value="ar">العربية</option>
+        </select>
+
+        <div id="gameHeader" class="game-header"></div>
+        
+        <div class="stats-container">
+            <div class="stat-box">
+                <div id="clicksLabel" class="stat-label"></div>
+                <div id="clicksDisplay" class="stat-value">0</div>
+            </div>
+            <div class="stat-box">
+                <div id="remainingLabel" class="stat-label"></div>
+                <div id="remainingDisplay" class="stat-value">100</div>
+            </div>
+            <div class="stat-box">
+                <div id="levelLabel" class="stat-label"></div>
+                <div id="levelDisplay" class="stat-value">1</div>
+            </div>
+        </div>
+
+        <div id="clickButton" class="bg-red-500 border-red-400"></div>
+        
+        <div id="message" class="game-message text-green-400"></div>
+
+        <div id="gameOverMessage" class="hidden text-xl font-bold text-center mt-4">
+            <p id="congratulationsMessage"></p>
+            <p id="finalMessage"></p>
+            <p id="finalTime"></p>
+            <div class="action-buttons mt-4">
+                <button id="restartBtn"></button>
+            </div>
+        </div>
+
+        <!-- Enlace a la política de privacidad -->
+        <a href="#" id="privacyLink" class="text-xs text-center text-gray-400 hover:text-gray-200 mt-4 underline block">Política de privacidad</a>
+
+        <div class="action-buttons">
+            <button id="saveBtn"></button>
+        </div>
+    </div>
+
+    <!-- Modal de la política de privacidad -->
+    <div id="privacyModal" class="modal hidden">
+        <div class="modal-content">
+            <button id="closeModalBtn" class="close-button">&times;</button>
+            <h2 class="text-2xl font-bold mb-4">Política de Privacidad</h2>
+            <p>Este juego está diseñado para ser divertido y seguro para todos. Esta política de privacidad describe cómo se maneja la información del usuario.</p>
+            <br>
+            <h3 class="text-lg font-semibold">Datos que Recopilamos</h3>
+            <p>Para guardar tu progreso en el juego, recopilamos la siguiente información:</p>
+            <ul class="list-disc list-inside mt-2">
+                <li>**Datos de tu progreso:** Clicks totales, nivel actual, y la cantidad de clics para pasar de nivel.</li>
+                <li>**Identificador anónimo:** Tu progreso se asocia a un identificador anónimo único, lo que nos permite guardar y recuperar tus datos sin saber tu nombre o información personal.</li>
+            </ul>
+            <br>
+            <h3 class="text-lg font-semibold">Uso de los Datos</h3>
+            <p>La información recopilada se utiliza exclusivamente para el funcionamiento interno del juego:</p>
+            <ul class="list-disc list-inside mt-2">
+                <li>**Guardado de partida:** Para que puedas continuar tu juego desde donde lo dejaste.</li>
+                <li>**Análisis de rendimiento:** Nos ayuda a entender cómo la gente juega y a mejorar la experiencia.</li>
+            </ul>
+            <br>
+            <h3 class="text-lg font-semibold">Borrado de Datos</h3>
+            <p>Si deseas eliminar tu progreso y toda la información asociada, puedes hacerlo en cualquier momento seleccionando la opción de "Empezar de Nuevo" dentro del juego. Esto borrará tus datos del servidor y restablecerá tu partida.</p>
+            <br>
+            <p>Esta política puede ser actualizada. Te recomendamos revisarla periódicamente para estar al tanto de cualquier cambio.</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Configuración de Firebase y Firestore
+        setLogLevel('debug');
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // Variables de estado del juego
+        let clicks = 0;
+        let level = 1;
+        let clicksToLevelUp = 100;
+        let remainingClicks = clicksToLevelUp;
+        let isGameOver = false;
+        let startTime;
+
+        // Referencias a elementos del DOM
+        const languageSelect = document.getElementById('language-select');
+        const gameHeader = document.getElementById('gameHeader');
+        const clickButton = document.getElementById('clickButton');
+        const clicksDisplay = document.getElementById('clicksDisplay');
+        const remainingDisplay = document.getElementById('remainingDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const messageDisplay = document.getElementById('message');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const congratulationsMessage = document.getElementById('congratulationsMessage');
+        const finalMessage = document.getElementById('finalMessage');
+        const finalTimeDisplay = document.getElementById('finalTime');
+        const clicksLabel = document.getElementById('clicksLabel');
+        const remainingLabel = document.getElementById('remainingLabel');
+        const levelLabel = document.getElementById('levelLabel');
+        const saveBtn = document.getElementById('saveBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const privacyLink = document.getElementById('privacyLink');
+        const privacyModal = document.getElementById('privacyModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        // Traducciones
+        const translations = {
+            es: {
+                title: "Juego de Presionar un Botón",
+                clicks: "Clicks",
+                remaining: "Clicks restantes",
+                level: "Nivel",
+                buttonText: "¡Clickeame!",
+                levelUp: (level) => `¡Nivel ${level} alcanzado!`,
+                challengeStart: "¡Un desafío más grande ha comenzado!",
+                congratulations: "¡Felicitaciones!",
+                finalChallenge: "¡Has completado el desafío definitivo!",
+                impossibleChallenge: "¡Has completado el desafío imposible!",
+                saveBtn: "Guardar Progreso",
+                restartBtn: "Empezar de Nuevo",
+                progressSaved: "Progreso guardado!",
+                progressLoaded: "Progreso cargado.",
+                extraLevelsWin: "¡Ganaste los niveles extras!",
+                totalTime: (time) => `Tiempo total: ${time}`
+            },
+            en: {
+                title: "Press a Button Game",
+                clicks: "Clicks",
+                remaining: "Remaining Clicks",
+                level: "Level",
+                buttonText: "Click Me!",
+                levelUp: (level) => `Level ${level} reached!`,
+                challengeStart: "A bigger challenge has begun!",
+                congratulations: "Congratulations!",
+                finalChallenge: "You have completed the ultimate challenge!",
+                impossibleChallenge: "You have completed the impossible challenge!",
+                saveBtn: "Save Progress",
+                restartBtn: "Restart Game",
+                progressSaved: "Progress saved!",
+                progressLoaded: "Progress loaded.",
+                extraLevelsWin: "You won the extra levels!",
+                totalTime: (time) => `Total time: ${time}`
+            },
+            fr: {
+                title: "Jeu de Bouton Poussoir",
+                clicks: "Clics",
+                remaining: "Clics restants",
+                level: "Niveau",
+                buttonText: "Cliquez-moi !",
+                levelUp: (level) => `Niveau ${level} atteint!`,
+                challengeStart: "Un plus grand défi a commencé!",
+                congratulations: "Félicitations!",
+                finalChallenge: "Vous avez terminé le défi ultime!",
+                impossibleChallenge: "Vous avez terminé le défi impossible!",
+                saveBtn: "Sauvegarder",
+                restartBtn: "Recommencer",
+                progressSaved: "Progression sauvegardée!",
+                progressLoaded: "Progression chargée.",
+                extraLevelsWin: "Vous avez gagné les niveaux supplémentaires!",
+                totalTime: (time) => `Temps total: ${time}`
+            },
+            de: {
+                title: "Knopf drücken Spiel",
+                clicks: "Klicks",
+                remaining: "Verbleibende Klicks",
+                level: "Stufe",
+                buttonText: "Klicken Sie mich!",
+                levelUp: (level) => `Level ${level} erreicht!`,
+                challengeStart: "Eine größere Herausforderung hat begonnen!",
+                congratulations: "Glückwunsch!",
+                finalChallenge: "Sie haben die ultimative Herausforderung abgeschlossen!",
+                impossibleChallenge: "Sie haben die unmögliche Herausforderung abgeschlossen!",
+                saveBtn: "Fortschritt speichern",
+                restartBtn: "Neu starten",
+                progressSaved: "Fortschritt gespeichert!",
+                progressLoaded: "Fortschritt geladen.",
+                extraLevelsWin: "Sie haben die zusätzlichen Levels gewonnen!",
+                totalTime: (time) => `Gesamtzeit: ${time}`
+            },
+            it: {
+                title: "Gioco Premi un Bottone",
+                clicks: "Clic",
+                remaining: "Clic rimanenti",
+                level: "Livello",
+                buttonText: "Cliccami!",
+                levelUp: (level) => `Livello ${level} raggiunto!`,
+                challengeStart: "Una sfida più grande è iniziata!",
+                congratulations: "Congratulazioni!",
+                finalChallenge: "Hai completato la sfida finale!",
+                impossibleChallenge: "Hai completato la sfida impossibile!",
+                saveBtn: "Salva Progresso",
+                restartBtn: "Ricomincia",
+                progressSaved: "Progresso salvato!",
+                progressLoaded: "Progresso caricato.",
+                extraLevelsWin: "Hai vinto i livelli extra!",
+                totalTime: (time) => `Tempo totale: ${time}`
+            },
+            pt: {
+                title: "Jogo de Apertar um Botão",
+                clicks: "Cliques",
+                remaining: "Cliques restantes",
+                level: "Nível",
+                buttonText: "Clique em mim!",
+                levelUp: (level) => `Nível ${level} alcançado!`,
+                challengeStart: "Um desafio maior começou!",
+                congratulations: "Parabéns!",
+                finalChallenge: "Você completou o desafio final!",
+                impossibleChallenge: "Você completou o desafio impossível!",
+                saveBtn: "Salvar Progresso",
+                restartBtn: "Recomeçar",
+                progressSaved: "Progresso salvo!",
+                progressLoaded: "Progresso carregado.",
+                extraLevelsWin: "Você venceu os níveis extras!",
+                totalTime: (time) => `Tempo total: ${time}`
+            },
+            ru: {
+                title: "Игра «Нажми на кнопку»",
+                clicks: "Клики",
+                remaining: "Осталось кликов",
+                level: "Уровень",
+                buttonText: "Нажми меня!",
+                levelUp: (level) => `Уровень ${level} достигнут!`,
+                challengeStart: "Началось более сложное испытание!",
+                congratulations: "Поздравляем!",
+                finalChallenge: "Вы прошли финальное испытание!",
+                impossibleChallenge: "Вы прошли невозможное испытание!",
+                saveBtn: "Сохранить прогресс",
+                restartBtn: "Начать заново",
+                progressSaved: "Прогресс сохранен!",
+                progressLoaded: "Прогресс загружен.",
+                extraLevelsWin: "Вы выиграли дополнительные уровни!",
+                totalTime: (time) => `Общее время: ${time}`
+            },
+            ja: {
+                title: "ボタン押しゲーム",
+                clicks: "クリック数",
+                remaining: "残りクリック数",
+                level: "レベル",
+                buttonText: "クリックしてね！",
+                levelUp: (level) => `レベル${level}に到達！`,
+                challengeStart: "より大きな挑戦が始まりました！",
+                congratulations: "おめでとうございます！",
+                finalChallenge: "究極の挑戦を完了しました！",
+                impossibleChallenge: "不可能な挑戦を完了しました！",
+                saveBtn: "進行状況を保存",
+                restartBtn: "最初から",
+                progressSaved: "進行状況を保存しました！",
+                progressLoaded: "進行状況を読み込みました。",
+                extraLevelsWin: "追加レベルをクリアしました！",
+                totalTime: (time) => `合計時間：${time}`
+            },
+            zh: {
+                title: "按按钮游戏",
+                clicks: "点击次数",
+                remaining: "剩余点击次数",
+                level: "等级",
+                buttonText: "点我！",
+                levelUp: (level) => `达到等级 ${level}!`,
+                challengeStart: "一个更大的挑战已经开始！",
+                congratulations: "恭喜！",
+                finalChallenge: "您已完成终极挑战！",
+                impossibleChallenge: "您已完成不可能的挑战！",
+                saveBtn: "保存进度",
+                restartBtn: "重新开始",
+                progressSaved: "进度已保存！",
+                progressLoaded: "进度已加载。",
+                extraLevelsWin: "您已赢得额外关卡！",
+                totalTime: (time) => `总时间：${time}`
+            },
+            ar: {
+                title: "لعبة الضغط على الزر",
+                clicks: "النقرات",
+                remaining: "النقرات المتبقية",
+                level: "المستوى",
+                buttonText: "اضغطني!",
+                levelUp: (level) => `تم الوصول للمستوى ${level}!`,
+                challengeStart: "بدأ تحدي أكبر!",
+                congratulations: "تهانينا!",
+                finalChallenge: "لقد أكملت التحدي النهائي!",
+                impossibleChallenge: "لقد أكملت التحدي المستحيل!",
+                saveBtn: "حفظ التقدم",
+                restartBtn: "ابدأ من جديد",
+                progressSaved: "تم حفظ التقدم!",
+                progressLoaded: "تم تحميل التقدم.",
+                extraLevelsWin: "لقد فزت بالمستويات الإضافية!",
+                totalTime: (time) => `الوقت الإجمالي: ${time}`
+            }
+        };
+
+        // Colores para los diferentes niveles
+        const colors = [
+            'red', 'blue', 'green', 'yellow', 'purple', 'pink', 'teal', 'orange', 'indigo', 'gray'
+        ];
+
+        // Función para actualizar la interfaz de usuario
+        function updateUI() {
+            clicksDisplay.textContent = clicks;
+            remainingDisplay.textContent = remainingClicks;
+            levelDisplay.textContent = level;
+        }
+
+        // Función para cambiar el color del botón
+        function changeButtonColor() {
+            // El color solo cambia hasta el nivel 1000
+            if (level <= 1000) {
+                const newColorIndex = (level - 1) % colors.length;
+                const newColor = colors[newColorIndex];
+                
+                // Eliminar todas las clases de color existentes
+                clickButton.classList.forEach(cls => {
+                    if (cls.startsWith('bg-') || cls.startsWith('border-') || cls.startsWith('shadow-')) {
+                        clickButton.classList.remove(cls);
+                    }
+                });
+
+                // Añadir las nuevas clases de color
+                clickButton.classList.add(`bg-${newColor}-500`);
+                clickButton.classList.add(`border-${newColor}-400`);
+                clickButton.classList.add(`shadow-${newColor}-500`);
+            }
+        }
+
+        // Lógica de juego principal
+        clickButton.addEventListener('click', () => {
+            if (isGameOver) {
+                return;
+            }
+
+            clicks++;
+            remainingClicks--;
+
+            // Lógica para el cambio de nivel
+            if (remainingClicks <= 0) {
+                if (level === 1000) {
+                    clicksToLevelUp = 500;
+                    showMessage(translations[languageSelect.value].challengeStart);
+                }
+                
+                level++;
+                remainingClicks = clicksToLevelUp;
+
+                if (level <= 1006) {
+                    showMessage(translations[languageSelect.value].levelUp(level));
+                }
+
+                changeButtonColor();
+            }
+
+            // Condición de victoria final
+            if (level === 1006) {
+                isGameOver = true;
+                const endTime = Date.now();
+                const totalTime = ((endTime - startTime) / 1000).toFixed(2);
+                
+                clickButton.classList.add('hidden');
+                gameOverMessage.classList.remove('hidden');
+                finalMessage.textContent = translations[languageSelect.value].extraLevelsWin;
+                finalTimeDisplay.textContent = translations[languageSelect.value].totalTime(totalTime + 's');
+            }
+
+            updateUI();
+        });
+
+        // Función para mostrar un mensaje temporal
+        function showMessage(text) {
+            messageDisplay.textContent = text;
+            messageDisplay.style.opacity = 1;
+            setTimeout(() => {
+                messageDisplay.style.opacity = 0;
+            }, 1500);
+        }
+
+        // Funciones de Firebase
+        async function saveProgress() {
+            const userId = auth.currentUser.uid;
+            if (!userId) { return; }
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/game-data/progress`);
+                await setDoc(docRef, {
+                    clicks: clicks,
+                    level: level,
+                    clicksToLevelUp: clicksToLevelUp,
+                    startTime: startTime
+                });
+                showMessage(translations[languageSelect.value].progressSaved);
+            } catch (e) {
+                console.error("Error saving progress: ", e);
+            }
+        }
+
+        async function loadProgress() {
+            const userId = auth.currentUser.uid;
+            if (!userId) { return; }
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/game-data/progress`);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    clicks = data.clicks;
+                    level = data.level;
+                    clicksToLevelUp = data.clicksToLevelUp;
+                    remainingClicks = clicksToLevelUp - (clicks % clicksToLevelUp);
+                    startTime = data.startTime;
+                    showMessage(translations[languageSelect.value].progressLoaded);
+                    updateUI();
+                    changeButtonColor();
+                } else {
+                    startTime = Date.now();
+                }
+            } catch (e) {
+                console.error("Error loading progress: ", e);
+            }
+        }
+
+        async function resetGame() {
+            const userId = auth.currentUser.uid;
+            if (!userId) { return; }
+            try {
+                const docRef = doc(db, `artifacts/${appId}/users/${userId}/game-data/progress`);
+                await deleteDoc(docRef);
+            } catch (e) {
+                console.error("Error deleting progress: ", e);
+            } finally {
+                clicks = 0;
+                level = 1;
+                clicksToLevelUp = 100;
+                remainingClicks = clicksToLevelUp;
+                isGameOver = false;
+                startTime = Date.now();
+                clickButton.classList.remove('hidden');
+                gameOverMessage.classList.add('hidden');
+                updateUI();
+                changeButtonColor();
+            }
+        }
+
+        // Lógica de autenticación e inicialización
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                await loadProgress();
+            } else {
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            }
+        });
+
+        // Eventos de botones y modales
+        languageSelect.addEventListener('change', (event) => {
+            const lang = event.target.value;
+            const t = translations[lang];
+            gameHeader.textContent = t.title;
+            clicksLabel.textContent = t.clicks;
+            remainingLabel.textContent = t.remaining;
+            levelLabel.textContent = t.level;
+            clickButton.textContent = t.buttonText;
+            congratulationsMessage.textContent = t.congratulations;
+            saveBtn.textContent = t.saveBtn;
+            restartBtn.textContent = t.restartBtn;
+            
+            if (isGameOver) {
+                finalMessage.textContent = t.extraLevelsWin;
+                finalTimeDisplay.textContent = t.totalTime(finalTimeDisplay.textContent.split(': ')[1]);
+            }
+        });
+
+        saveBtn.addEventListener('click', saveProgress);
+        restartBtn.addEventListener('click', resetGame);
+        privacyLink.addEventListener('click', (event) => {
+            event.preventDefault();
+            privacyModal.classList.remove('hidden');
+        });
+        closeModalBtn.addEventListener('click', () => {
+            privacyModal.classList.add('hidden');
+        });
+
+        // Inicializar la interfaz del juego al cargar la página
+        window.onload = () => {
+            // El idioma se establece en el evento 'change'
+            languageSelect.dispatchEvent(new Event('change'));
+            updateUI();
+            changeButtonColor();
+        };
+
+    </script>
+</body>
+</html>
